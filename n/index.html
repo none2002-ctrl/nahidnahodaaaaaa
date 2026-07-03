@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تطبيق الرسم</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #ddb5bb 0%, #f093fb 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #c87580;
+            margin-bottom: 30px;
+            font-size: 32px;
+        }
+        /* شريط الأدوات */
+        
+        .toolbar {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            padding: 20px;
+            background: #f8f8f8;
+            border-radius: 15px;
+        }
+        
+        .tool-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .tool-label {
+            font-weight: 600;
+            color: #555;
+        }
+        /* الألوان */
+        
+        .color-picker {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .color-btn {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            border: 3px solid white;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .color-btn:hover {
+            transform: scale(1.2);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        .color-btn.active {
+            box-shadow: 0 0 0 3px #ee919e;
+        }
+        /* حجم الفرشاة */
+        
+        .brush-size {
+            width: 150px;
+            height: 10px;
+            cursor: pointer;
+        }
+        /* الأزرار */
+        
+        .action-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .clear-btn {
+            background: #e39090;
+            color: white;
+        }
+        
+        .clear-btn:hover {
+            background: #c57b7b;
+            transform: translateY(-2px);
+        }
+        
+        .save-btn {
+            background: #51cf66;
+            color: white;
+        }
+        
+        .save-btn:hover {
+            background: #40c057;
+            transform: translateY(-2px);
+        }
+        
+        .undo-btn {
+            background: #ffd43b;
+            color: #333;
+        }
+        
+        .undo-btn:hover {
+            background: #fcc419;
+            transform: translateY(-2px);
+        }
+        /* مساحة الرسم */
+        
+        .canvas-container {
+            border: 3px solid #f093fb;
+            border-radius: 15px;
+            overflow: hidden;
+            background: white;
+            cursor: crosshair;
+        }
+        
+        #drawingCanvas {
+            display: block;
+            touch-action: none;
+        }
+        /* معلومات */
+        
+        .info {
+            text-align: center;
+            margin-top: 20px;
+            color: #666;
+            font-size: 14px;
+        }
+        /* للجوال */
+        
+        @media (max-width: 768px) {
+            .toolbar {
+                flex-direction: column;
+            }
+            .tool-group {
+                flex-direction: column;
+                width: 100%;
+            }
+            .brush-size {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <h1>🎨 تطبيق الرسم التفاعلي</h1>
+
+        <!-- شريط الأدوات -->
+        <div class="toolbar">
+            <!-- الألوان -->
+            <div class="tool-group">
+                <span class="tool-label">اللون:</span>
+                <div class="color-picker">
+                    <div class="color-btn active" style="background: #000000" data-color="#000000"></div>
+                    <div class="color-btn" style="background: #ff6b6b" data-color="#ff6b6b"></div>
+                    <div class="color-btn" style="background: #f093fb" data-color="#f093fb"></div>
+                    <div class="color-btn" style="background: #4ecdc4" data-color="#4ecdc4"></div>
+                    <div class="color-btn" style="background: #ffe66d" data-color="#ffe66d"></div>
+                    <div class="color-btn" style="background: #95e1d3" data-color="#95e1d3"></div>
+                    <input type="color" id="customColor" class="color-btn" style="width: 35px; height: 35px; padding: 0; border: none;">
+                </div>
+            </div>
+
+            <!-- حجم الفرشاة -->
+            <div class="tool-group">
+                <span class="tool-label">حجم الفرشاة:</span>
+                <input type="range" class="brush-size" id="brushSize" min="1" max="50" value="5">
+                <span id="sizeValue">5px</span>
+            </div>
+
+            <!-- الأزرار -->
+            <div class="tool-group">
+                <button class="action-btn undo-btn" onclick="undo()">
+                    <i class="fas fa-undo"></i> تراجع
+                </button>
+                <button class="action-btn clear-btn" onclick="clearCanvas()">
+                    <i class="fas fa-trash"></i> مسح
+                </button>
+                <button class="action-btn save-btn" onclick="saveDrawing()">
+                    <i class="fas fa-download"></i> حفظ
+                </button>
+            </div>
+        </div>
+
+        <!-- مساحة الرسم -->
+        <div class="canvas-container">
+            <canvas id="drawingCanvas"></canvas>
+        </div>
+
+        <div class="info">
+            🖱️ ارسم بالماوس أو اللمس | احفظ رسمتك بالضغط على زر الحفظ
+        </div>
+    </div>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        // إعدادات الكانفاس
+        const canvas = document.getElementById('drawingCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // ضبط حجم الكانفاس
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth;
+            canvas.height = 500;
+
+            // إعادة تعيين السياق
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 5;
+        }
+
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // المتغيرات
+        let isDrawing = false;
+        let lastX = 0;
+        let lastY = 0;
+        let currentColor = '#000000';
+        let currentSize = 5;
+        let savedStates = [];
+
+        // حفظ الحالة الأولية
+        savedStates.push(canvas.toDataURL());
+
+        // اختيار اللون
+        const colorBtns = document.querySelectorAll('.color-btn[data-color]');
+        colorBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                colorBtns.forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                currentColor = this.dataset.color;
+                ctx.strokeStyle = currentColor;
+            });
+        });
+
+        // لون مخصص
+        document.getElementById('customColor').addEventListener('change', function() {
+            currentColor = this.value;
+            ctx.strokeStyle = currentColor;
+        }); // حجم الفرشاة
+        const brushSize = document.getElementById('brushSize');
+        const sizeValue = document.getElementById('sizeValue');
+
+        brushSize.addEventListener('input', function() {
+            currentSize = this.value;
+            ctx.lineWidth = currentSize;
+            sizeValue.textContent = currentSize + 'px';
+        });
+
+        // الرسم بالماوس
+        canvas.addEventListener('mousedown', startDrawing);
+        canvas.addEventListener('mousemove', draw);
+        canvas.addEventListener('mouseup', stopDrawing);
+        canvas.addEventListener('mouseout', stopDrawing);
+
+        // الرسم باللمس
+        canvas.addEventListener('touchstart', handleTouch);
+        canvas.addEventListener('touchmove', handleTouch);
+        canvas.addEventListener('touchend', stopDrawing);
+
+        function startDrawing(e) {
+            isDrawing = true;
+            [lastX, lastY] = [e.offsetX, e.offsetY];
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+
+            ctx.beginPath();
+            ctx.moveTo(lastX, lastY);
+            ctx.lineTo(e.offsetX, e.offsetY);
+            ctx.stroke();
+
+            [lastX, lastY] = [e.offsetX, e.offsetY];
+        }
+
+        function stopDrawing() {
+            if (isDrawing) {
+                isDrawing = false;
+                // حفظ الحالة بعد الرسم
+                savedStates.push(canvas.toDataURL());
+                if (savedStates.length > 10) {
+                    savedStates.shift(); // الاحتفاظ بآخر 10 حالات فقط
+                }
+            }
+        }
+
+        function handleTouch(e) {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const rect = canvas.getBoundingClientRect();
+            const x = touch.clientX - rect.left;
+            const y = touch.clientY - rect.top;
+
+            if (e.type === 'touchstart') {
+                isDrawing = true;
+                [lastX, lastY] = [x, y];
+            } else if (e.type === 'touchmove' && isDrawing) {
+                ctx.beginPath();
+                ctx.moveTo(lastX, lastY);
+                ctx.lineTo(x, y);
+                ctx.stroke();
+                [lastX, lastY] = [x, y];
+            }
+        }
+
+        // مسح الكانفاس
+        function clearCanvas() {
+            if (confirm('هل أنت متأكد من مسح الرسم؟')) {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                savedStates.push(canvas.toDataURL());
+            }
+        }
+
+        // تراجع
+        function undo() {
+            if (savedStates.length > 1) {
+                savedStates.pop(); // إزالة الحالة الحالية
+                const previousState = savedStates[savedStates.length - 1];
+                const img = new Image();
+                img.src = previousState;
+                img.onload = function() {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    ctx.drawImage(img, 0, 0);
+                };
+            } else {
+                alert('لا يوجد المزيد من التراجعات!');
+            }
+        }
+
+        // حفظ الرسم
+        function saveDrawing() {
+            const link = document.createElement('a');
+            link.download = 'رسمتي-' + new Date().getTime() + '.png';
+            link.href = canvas.toDataURL();
+            link.click();
+            alert('✅ تم حفظ الرسم بنجاح!');
+        }
+
+        // منع القائمة المنبثقة بالزر الأيمن
+        canvas.addEventListener('contextmenu', e => e.preventDefault());
+    </script>
+
+</body>
+
+</html>
